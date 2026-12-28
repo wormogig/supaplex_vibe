@@ -1,8 +1,10 @@
 # Supaplex vibe
 
+Play in the browser: https://wormogig.github.io/supaplex_vibe/
+
 An unofficial fan rewrite of the 1991 game Supaplex in TypeScript and Canvas. It is not affiliated with the authors or the publisher of the original.
 
-The original game files are not included. To build and test, put your own copy of the DOS version (`SUPAPLEX.EXE`, `*.DAT`, `*.SND`, `DEMO*.BIN`)
+The original game files are not included in the source code. To build and test, put your own copy of the DOS version (`SUPAPLEX.EXE`, `*.DAT`, `*.SND`, `DEMO*.BIN`)
 into a folder named `supaplex` next to this one. The files are only read, never modified.
 
     npm install
@@ -31,4 +33,4 @@ Levels are stored in the browser. The "Download .SP" button saves a level to a f
 
 ## Rights
 
-The rights to Supaplex, its graphics, sound and levels belong to their owners. The built `dist/supaplex.html` contains this data, so it is not in the repository; please do not publish it.
+The rights to Supaplex, its graphics, sound and levels belong to their owners. The built page (`dist/supaplex.html`, branch `gh-pages`) contains this data.
