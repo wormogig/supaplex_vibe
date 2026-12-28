@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Supaplex vibe</title>
+<style>
+  :root { color-scheme: dark; font: 15px/1.4 ui-monospace, Consolas, monospace; background: #0c0d0c; color: #cfd3cf; }
+  body { margin: 0; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; background: #1b1e1b; border: 1px solid #343a34; padding: 6px 10px; cursor: pointer; text-align: left; }
+  button:hover { background: #262b26; }
+  button:focus-visible { outline: 2px solid #f0c000; outline-offset: -1px; }
+  #menu { max-width: 1100px; margin: 0 auto; padding: 28px 20px 40px; }
+  header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 24px; margin-bottom: 18px; }
+  h1 { margin: 0; font-size: 34px; letter-spacing: 3px; color: #e02818; }
+  #levels { display: grid; grid-template-columns: repeat(auto-fill, minmax(245px, 1fr)); gap: 4px; }
+  #levels button { display: flex; gap: 10px; white-space: nowrap; overflow: hidden; }
+  #levels i { font-style: normal; color: #808880; }
+  #levels .done i::after { content: ' ✓'; color: #30c048; }
+  #levels .done span { color: #7fae86; }
+  #demos { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 0 0 18px; }
+  #demos span { margin-right: 8px; }
+  #game { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  canvas { image-rendering: pixelated; display: block; }
+  #modern { image-rendering: auto; }
+  #game p { margin: 0; height: 40px; display: flex; align-items: center; gap: 20px; font-size: min(13px, .95vw); color: #8b938b; white-space: nowrap; }
+  h2 { font-size: 16px; margin: 0 0 8px; }
+  button:disabled { opacity: .4; cursor: default; }
+  input, select { font: inherit; color: inherit; background: #1b1e1b; border: 1px solid #343a34; padding: 5px 8px; max-width: 320px; }
+  #own { margin: 0 0 22px; }
+  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+  #own-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); gap: 4px; margin-bottom: 8px; }
+  #own-list div { display: flex; gap: 4px; }
+  #own-list button:first-child { flex: 1; overflow: hidden; white-space: nowrap; }
+  #editor { width: max-content; max-width: 100%; margin: 0 auto; padding: 14px; box-sizing: border-box; display: grid; gap: 10px; }
+  #editor > canvas { width: 100%; cursor: crosshair; touch-action: none; }
+  #editor label { display: flex; align-items: center; gap: 6px; }
+  #ed-needed { width: 64px; }
+  #tiles { display: flex; flex-wrap: wrap; gap: 3px; max-width: 960px; }
+  #tiles button { padding: 3px; line-height: 0; }
+  #tiles canvas { width: 32px; height: 32px; }
+  #tiles [aria-pressed=true] { outline: 2px solid #f0c000; outline-offset: -1px; }
+  #ed-message { color: #f0c000; }
+  #ed-problems { margin: 0; padding-left: 20px; max-height: 110px; overflow: auto; }
+  #ed-problems .error { color: #ff7060; }
+  .hint { color: #8b938b; font-size: 13px; }
+</style>
+</head>
+<body>
+<main id="menu" hidden>
+  <header><h1>SUPAPLEX VIBE</h1><span id="progress"></span><button id="graphics" data-title="keyG"></button><button class="music" data-title="keyN"></button><select id="language" data-title="language"></select></header>
+  <div id="demos"><span data-text="demos"></span></div>
+  <section id="own">
+    <h2 data-text="ownLevels"></h2>
+    <div id="own-list"></div>
+    <div class="row">
+      <label><span data-text="newLevel"></span> <select id="own-source"></select></label><button id="own-create" data-text="create"></button>
+      <button id="own-open" data-text="openFile"></button><input id="own-file" type="file" multiple hidden>
+      <span id="own-message"></span>
+    </div>
+  </section>
+  <h2 data-text="gameLevels"></h2>
+  <div id="levels"></div>
+</main>
+<section id="game" hidden>
+  <canvas id="screen" width="320" height="200"></canvas>
+  <canvas id="modern" hidden></canvas>
+  <p><span data-text="keys"></span><span id="state"></span><span class="music"></span></p>
+</section>
+<section id="editor" hidden>
+  <div class="row">
+    <button id="ed-close" data-text="backToMenu"></button><button id="ed-play" data-text="play"></button>
+    <button id="ed-undo" title="Ctrl+Z" data-text="undo"></button><button id="ed-redo" title="Ctrl+Y" data-text="redo"></button>
+    <button id="ed-download" data-text="download"></button><span id="ed-message"></span>
+  </div>
+  <div class="row">
+    <label><span data-text="title"></span> <input id="ed-title" maxlength="23" size="23"></label>
+    <label data-title="neededHint"><span data-text="needed"></span> <input id="ed-needed" type="number" min="0" max="255"></label>
+    <label><input id="ed-gravity" type="checkbox"><span data-text="gravity"></span></label>
+    <label><input id="ed-freeze" type="checkbox"><span data-text="zonksFrozen"></span></label>
+  </div>
+  <canvas width="960" height="384"></canvas>
+  <div class="row"><b id="ed-tile"></b><span id="ed-cell" class="hint"></span></div>
+  <div id="tiles"></div>
+  <div class="row" id="ed-port" hidden>
+    <b data-text="portSets"></b>
+    <label><input id="ed-port-gravity" type="checkbox"><span data-text="portGravity"></span></label>
+    <label><input id="ed-port-zonks" type="checkbox"><span data-text="portZonks"></span></label>
+    <label><input id="ed-port-enemies" type="checkbox"><span data-text="portEnemies"></span></label>
+  </div>
+  <ul id="ed-problems"></ul>
+  <span class="hint" data-text="editorHint"></span>
+</section>
+<script id="assets" type="application/json">/*ASSETS*/</script>
+<script type="module">/*CODE*/</script>
+</body>
+</html>

@@ -1,0 +1,19 @@
+{
+  "name": "supaplex_vibe",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsx tools/build.ts",
+    "test": "tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit",
+    "oracle": "tsx tools/oracle.ts",
+    "oracle:music": "tsx tools/oracle-music.ts",
+    "docs:data": "tsx tools/export-docs.ts"  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.16",
+    "typescript": "^7.1.2"
+  }
+}

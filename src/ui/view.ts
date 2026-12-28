@@ -1,0 +1,15 @@
+import type { Engine } from '../engine/engine.ts';
+import type { Level } from '../formats/level.ts';
+import type { PanelInfo } from '../render/screen.ts';
+
+/** A way to show the game. Every view receives every frame, so views can be switched in the middle of a level. */
+export interface View {
+  readonly canvas: HTMLCanvasElement;
+  /** Whether to redraw between game frames. */
+  readonly smooth: boolean;
+  start(engine: Engine, level: Level): void;
+  /** Called after every Engine.step. */
+  step(engine: Engine): void;
+  draw(info: PanelInfo, alpha: number): void;
+  fit(): void;
+}

@@ -1,0 +1,52 @@
+import type { Messages } from './messages.ts';
+
+export const en: Messages = {
+  language: 'Language',
+  demos: 'Demos', ownLevels: 'My levels', gameLevels: 'Game levels',
+  newLevel: 'New:', create: 'Create', openFile: 'Open file',
+  keyG: 'G key', keyN: 'N key',
+  keys: 'Arrows: move · Space: action · R: restart · P: pause · M: effects · N: music · G: graphics and sound · −/+: speed · Esc: menu',
+  style: { classic: 'Graphics and sound: classic', modern: 'Graphics and sound: modern' },
+  music: { on: 'Music: on', off: 'Music: off' },
+  completed: (done, all) => `Completed ${done} of ${all}`,
+  level: n => `Level ${n}`,
+  paused: 'Paused', effectsOff: 'Effects off', speed: x => `Speed ${x}×`,
+  exitOpen: 'Exit open',
+
+  emptyLevel: 'empty', copyOf: title => `copy of ${title}`, untitled: 'UNTITLED',
+  edit: 'Edit', remove: 'Delete', confirmRemove: title => `Delete the level “${title}”?`,
+  levelsAdded: n => `levels added: ${n}`, notLevelFile: 'not a Supaplex level file',
+
+  backToMenu: '← Menu', play: 'Play', undo: 'Undo', redo: 'Redo', download: 'Download .SP',
+  title: 'Title', needed: 'Infotrons to collect', neededHint: '0 means all on the level',
+  gravity: 'Gravity', zonksFrozen: 'Zonks frozen',
+  portSets: 'Special port turns on:', portGravity: 'gravity', portZonks: 'zonk freeze', portEnemies: 'enemy freeze',
+  editorHint: 'Left button draws, right button erases, middle button or Alt picks a cell from the field. 0 infotrons: collect all. Changes are saved automatically.',
+  notSaved: 'The level could not be saved. Download it as a file so you do not lose it.',
+  unknownCell: 'unknown cell',
+  tiles: [
+    'Empty', 'Zonk', 'Base', 'Murphy', 'Infotron', 'Chip', 'Wall', 'Exit', 'Orange disk',
+    'Port right', 'Port down', 'Port left', 'Port up',
+    'Special port right', 'Special port down', 'Special port left', 'Special port up',
+    'Scissors (Snik Snak)', 'Yellow disk', 'Terminal', 'Red disk',
+    'Vertical port', 'Horizontal port', 'Port in all directions', 'Electron', 'Bug',
+    'Chip, left half', 'Chip, right half',
+    ...Array.from({ length: 10 }, (_, i) => `Decorated wall ${i + 1}`),
+    'Chip, top half', 'Chip, bottom half',
+  ],
+  refusals: {
+    border: () => 'Only walls are allowed along the edge',
+    tooManyPorts: max => `There can be at most ${max} special ports`,
+  },
+  problems: {
+    noMurphy: () => 'There is no Murphy on the level',
+    extraMurphy: () => 'Extra Murphy: only the first one will play',
+    noExit: () => 'There is no exit on the level',
+    tooFewInfotrons: (needed, available) => `Infotrons to collect: ${needed}, but at most ${available} can be obtained`,
+    unknownTile: code => `Unknown cell with code ${code}`,
+    openBorder: () => 'The edge of the field must be wall',
+    tooManyPorts: max => `More than ${max} special ports`,
+    settingsWithoutPort: () => 'Special port settings without the port itself',
+    portWithoutSettings: () => 'The special port has no settings: it will not switch anything',
+  },
+};
