@@ -13,4 +13,8 @@ export interface View {
   step(engine: Engine): void;
   draw(info: PanelInfo, alpha: number): void;
   fit(): void;
+  /** The middle of Murphy in the last picture, in page pixels from the corner of the element. */
+  readonly murphyAt: { x: number; y: number };
+  /** Only for a view with depth: 0 is flat, 1 is the usual look. */
+  setDepth?(depth: number): void;
 }

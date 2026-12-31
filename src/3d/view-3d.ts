@@ -1,6 +1,6 @@
 // The 3D view: the same field as a relief on a wall. Down on the field is still down on the screen.
 import {
-  Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry,
+  Color, DirectionalLight, Group, HemisphereLight, Matrix4, Mesh, MeshStandardMaterial, NeutralToneMapping, PerspectiveCamera, PlaneGeometry,
   PMREMGenerator, PointLight, Quaternion, Scene as World, Vector3, WebGLRenderer,
 } from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -26,6 +26,8 @@ const START = { yaw: 0, pitch: 0 };
 const MAX_YAW = 0.8;
 const PITCH = [-0.8, 0.8] as const;
 const ZOOM = [0.55, 1.7] as const;
+/** The front of the blocks: it stays in place while the field is flat. */
+const FRONT = 0.5;
 const BLAST_LIGHTS = 3;
 const DEBRIS = 5;
 /** In front of the blocks, otherwise they cut the flames off. */
@@ -46,6 +48,7 @@ export function is3dAvailable(): boolean {
 export class View3d implements View {
   readonly element: HTMLElement;
   readonly smooth = true;
+  murphyAt = { x: 0, y: 0 };
   private readonly canvas: HTMLCanvasElement;
   private readonly hud: CanvasRenderingContext2D;
   /** Created when the view is first shown: the others do not need the graphics card. */
@@ -60,6 +63,7 @@ export class View3d implements View {
   private yaw = START.yaw;
   private pitch = START.pitch;
   private zoom = 1;
+  private depth = 1;
 
   constructor(element: HTMLElement) {
     this.element = element;
@@ -76,6 +80,7 @@ export class View3d implements View {
   }
 
   step(): void { this.scene.step(); }
+  setDepth(depth: number): void { this.depth = depth; }
 
   fit(): void {
     const ratio = Math.min(2, devicePixelRatio || 1);
@@ -100,6 +105,8 @@ export class View3d implements View {
     const m = scene.murphy;
     const [mx, my] = [(m.x - m.dx * (1 - alpha)) / UNITS, (m.y - m.dy * (1 - alpha)) / UNITS];
     const { columns, rows, x: cx, y: cy } = graphics.aim(mx, my, this.yaw, this.pitch, this.zoom);
+    graphics.flatten(this.depth);
+    this.murphyAt = graphics.project(mx, my);
 
     const { stage } = graphics;
     stage.begin();
@@ -334,6 +341,8 @@ class Graphics {
   readonly murphy = new Murphy3d();
   private readonly renderer: WebGLRenderer;
   private readonly world = new World();
+  /** Everything except the lights. */
+  private readonly relief = new Group();
   private readonly camera = new PerspectiveCamera(FIELD_OF_VIEW, 1, 1, 200);
   private readonly sun = new DirectionalLight('#fff4e4', 2.6);
   private readonly lamp = new PointLight('#ffd9b0', 5, 7, 1.6);
@@ -356,7 +365,7 @@ class Graphics {
     world.environmentIntensity = 0.45;
     generator.dispose();
     room.dispose();
-    this.stage = new Stage(world);
+    this.stage = new Stage(this.relief);
 
     const back = new Mesh(new PlaneGeometry(FIELD.width, FIELD.height), new MeshStandardMaterial({ color: '#141b27', roughness: 0.9 }));
     back.position.set((FIELD.width - 1) / 2, -(FIELD.height - 1) / 2, -0.5);
@@ -365,7 +374,8 @@ class Graphics {
     sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.bias = -0.0006;
     sun.shadow.normalBias = 0.02;
-    world.add(back, new HemisphereLight('#cfe2ff', '#20242c', 0.7), sun, sun.target, this.lamp, ...this.blastLights, this.murphy.root);
+    this.relief.add(back, this.murphy.root);
+    world.add(this.relief, new HemisphereLight('#cfe2ff', '#20242c', 0.7), sun, sun.target, this.lamp, ...this.blastLights);
   }
 
   resize(width: number, height: number, ratio: number): void {
@@ -401,6 +411,21 @@ class Graphics {
     }
     this.lamp.position.set(mx, -my + 0.4, 1.6);
     return { x, y, columns, rows };
+  }
+
+  flatten(depth: number): void {
+    // Not zero: a flat matrix has no normals.
+    const scale = Math.max(0.02, depth);
+    this.relief.scale.z = scale;
+    this.relief.position.z = FRONT * (1 - scale);
+  }
+
+  /** A place on the field in page pixels. */
+  project(x: number, y: number): { x: number; y: number } {
+    this.camera.updateMatrixWorld();
+    const p = new Vector3(x, -y, this.relief.position.z).project(this.camera);
+    const { clientWidth, clientHeight } = this.renderer.domElement;
+    return { x: ((p.x + 1) / 2) * clientWidth, y: ((1 - p.y) / 2) * clientHeight };
   }
 
   /** The lights go to the explosions nearest to Murphy, one for each 3x3 blast. */

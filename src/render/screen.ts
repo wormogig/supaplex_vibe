@@ -27,10 +27,14 @@ export interface PanelInfo {
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const pad = (n: number, width: number) => String(n).padStart(width, '0');
 
+/** The corner of the visible window. The outermost walls are half visible, as in the original. */
+export const cameraOf = (field: FieldRenderer): { x: number; y: number } => ({
+  x: clamp(field.murphyX - 152, 8, FIELD_WIDTH - 8 - SCREEN_WIDTH),
+  y: clamp(field.murphyY - 88, 0, FIELD_HEIGHT - 16 - VIEW_HEIGHT),
+});
+
 export function renderScreen(out: Uint8Array, field: FieldRenderer, panel: PanelGraphics, info: PanelInfo): void {
-  // The outermost walls are half visible, as in the original.
-  const x = clamp(field.murphyX - 152, 8, FIELD_WIDTH - 8 - SCREEN_WIDTH);
-  const y = clamp(field.murphyY - 88, 0, FIELD_HEIGHT - 16 - VIEW_HEIGHT);
+  const { x, y } = cameraOf(field);
   field.video.readWindow(out, SCREEN_WIDTH, x, y, SCREEN_WIDTH, VIEW_HEIGHT);
 
   const p = out.subarray(VIEW_HEIGHT * SCREEN_WIDTH);

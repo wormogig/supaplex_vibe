@@ -78,6 +78,8 @@ Drawings are prepared once for the current cell size and only copied after that.
 All views implement `View` from `ui/view.ts` and receive every frame, even while hidden, so they can be switched in the middle of a level.
 Another view is added the same way: a class with `View` and a line in `Game.views`.
 
+While the graphics are switched, `ui/transition.ts` shows two views at once: the new one opens in a circle around Murphy, whose place comes from `View.murphyAt`. A view with `setDepth` also rises from a flat picture. The game goes on meanwhile. If the system asks for reduced motion, the views change at once.
+
 ### 3d: 3D view
 
 | File | Contents |

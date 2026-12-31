@@ -20,7 +20,8 @@ const isBase = (t: number) => t === T.Base || t === T.Bug;
 
 export class ModernView implements View {
   readonly canvas: HTMLCanvasElement;
-  get element(): HTMLElement { return this.canvas; }
+  get element(): HTMLElement { return this.canvas.parentElement!; }
+  murphyAt = { x: 0, y: 0 };
   readonly smooth = true;
   private readonly ctx: CanvasRenderingContext2D;
   private engine!: Engine;
@@ -71,6 +72,8 @@ export class ModernView implements View {
     const [mx, my] = [(m.x - m.dx * (1 - alpha)) / UNITS, (m.y - m.dy * (1 - alpha)) / UNITS];
     this.originX = camera(mx, viewW, FIELD.width, size);
     this.originY = camera(my, viewH, FIELD.height, size);
+
+    this.murphyAt = { x: (this.originX + (mx + 0.5) * size) / this.ratio, y: (this.originY + (my + 0.5) * size) / this.ratio };
 
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = art.FLOOR;
