@@ -6,7 +6,7 @@ export const en: Messages = {
   newLevel: 'New:', create: 'Create', openFile: 'Open file',
   keyG: 'G key', keyN: 'N key',
   keys: 'Arrows: move · Space: action · R: restart · P: pause · M: effects · N: music · G: graphics and sound · −/+: speed · Esc: menu',
-  style: { classic: 'Graphics and sound: classic', modern: 'Graphics and sound: modern' },
+  style: { classic: 'Graphics and sound: classic', modern: 'Graphics and sound: modern', '3d': 'Graphics: 3D, sound: modern' },
   music: { on: 'Music: on', off: 'Music: off' },
   completed: (done, all) => `Completed ${done} of ${all}`,
   level: n => `Level ${n}`,

@@ -3,26 +3,24 @@ import { Dir, INFOTRON_BIT, toSigned } from '../engine/cells.ts';
 import type { Engine } from '../engine/engine.ts';
 import { T } from '../engine/tiles.ts';
 import { type Level, WIDTH } from '../formats/level.ts';
-import { msg } from '../i18n/index.ts';
 import { FRAMES_PER_SECOND, type PanelInfo } from '../render/screen.ts';
 import type { View } from '../ui/view.ts';
 import * as art from './art.ts';
-import { enemyHeading, FIELD, Scene, type Thing, UNITS } from './scene.ts';
+import { drawHud, HUD_HEIGHT } from './hud.ts';
+import { enemyHeading, FIELD, LOOK, Scene, type Thing, UNITS } from './scene.ts';
 
 /** This many cells are always visible, as in the classic view. A large window shows more. */
 const MIN_COLUMNS = 20;
 const MIN_ROWS = 11;
-/** The bar below the field, in page pixels. */
-const HUD_HEIGHT = 46;
 /** Room for the hint line below the picture. */
 const HINT_HEIGHT = 40;
-const LOOK = [[0, -1], [-1, 0], [0, 1], [1, 0]] as const;
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 const isBase = (t: number) => t === T.Base || t === T.Bug;
 
 export class ModernView implements View {
   readonly canvas: HTMLCanvasElement;
+  get element(): HTMLElement { return this.canvas; }
   readonly smooth = true;
   private readonly ctx: CanvasRenderingContext2D;
   private engine!: Engine;
@@ -100,7 +98,7 @@ export class ModernView implements View {
     later.filter(t => t.tile === T.Explosion).forEach(t => this.drawBlast(t));
     ctx.restore();
     this.drawVignette(viewW, viewH);
-    this.drawHud(info, viewH);
+    drawHud(ctx, info, this.canvas.width, viewH, this.ratio);
   }
 
   // ------------------------------------------------------------- drawings
@@ -147,7 +145,7 @@ export class ModernView implements View {
     const cell = y * WIDTH + x;
     if (isBase(tile)) {
       // drawEaten draws the cell being eaten.
-      if (this.scene.murphy.action?.name === 'snapBase' && this.targetCell() === cell) return true;
+      if (this.scene.murphy.action?.name === 'snapBase' && this.scene.targetCell === cell) return true;
       this.drawBase(x, y);
       const phase = toSigned(state);
       if (tile === T.Bug && phase >= 0) this.put(this.sprite(`sparks${phase}`, 1.3, art.sparks(Math.min(phase, art.BUG_FRAMES - 1))), x, y);
@@ -202,8 +200,8 @@ export class ModernView implements View {
         return;
       case T.Infotron: {
         const a = this.scene.murphy.action;
-        const eaten = a?.name === 'snapInfotron' && t.x / UNITS + (t.y / UNITS) * WIDTH === this.targetCell();
-        this.drawInfotron(x, y, eaten ? 1 - this.progress() : 1);
+        const eaten = a?.name === 'snapInfotron' && t.x / UNITS + (t.y / UNITS) * WIDTH === this.scene.targetCell;
+        this.drawInfotron(x, y, eaten ? 1 - this.scene.progress(this.alpha) : 1);
         return;
       }
       case T.Electron:
@@ -219,9 +217,9 @@ export class ModernView implements View {
       default: {
         const a = this.scene.murphy.action;
         const eaten = t.tile === T.RedDisk && (a?.name === 'snapRedDisk' || a?.name === 'takeRedDisk')
-          && t.x / UNITS + (t.y / UNITS) * WIDTH === this.targetCell();
+          && t.x / UNITS + (t.y / UNITS) * WIDTH === this.scene.targetCell;
         const paint = art.still(t.tile);
-        if (paint) this.put(this.sprite(`still${t.tile}`, 1, paint), x, y, 0, eaten ? Math.max(0.01, 1 - this.progress()) : 1);
+        if (paint) this.put(this.sprite(`still${t.tile}`, 1, paint), x, y, 0, eaten ? Math.max(0.01, 1 - this.scene.progress(this.alpha)) : 1);
       }
     }
   }
@@ -249,24 +247,13 @@ export class ModernView implements View {
 
   // --------------------------------------------------------------- Murphy
 
-  private progress(): number {
-    const a = this.scene.murphy.action;
-    return a ? a.from + (a.to - a.from) * this.alpha : 0;
-  }
-
-  /** The cell Murphy acts on without moving. */
-  private targetCell(): number {
-    const a = this.scene.murphy.action;
-    return a ? a.cell + LOOK[a.dir][0] + LOOK[a.dir][1] * WIDTH : -1;
-  }
-
   /** What Murphy is eating: it is already gone from the field or about to go. */
   private drawEaten(): void {
     const a = this.scene.murphy.action;
     if (!a) return;
-    const t = this.progress();
+    const t = this.scene.progress(this.alpha);
     const isSnap = a.name === 'snapBase';
-    const cell = isSnap ? this.targetCell() : a.cell;
+    const cell = isSnap ? this.scene.targetCell : a.cell;
     const x = cell % WIDTH, y = Math.floor(cell / WIDTH);
     if (a.name === 'dig' || isSnap) {
       const { ctx, size } = this;
@@ -290,7 +277,7 @@ export class ModernView implements View {
     const { engine, scene } = this;
     if ((engine.cell(engine.murphyX, engine.murphyY) & 0xff) !== T.Murphy) return;
     const { pose, action } = scene.murphy;
-    const t = this.progress();
+    const t = this.scene.progress(this.alpha);
     const face: art.Face = { lookX: 0, lookY: 0, mouth: 0, eyes: this.time % 3.7 < 0.13 ? 0 : 1 };
     let [scale, angle] = [1, 0];
     if (pose.kind === 'look' || pose.kind === 'push') [face.lookX, face.lookY] = LOOK[pose.dir];
@@ -320,7 +307,7 @@ export class ModernView implements View {
     ctx.restore();
     // Inside a port Murphy passes through the pipe.
     if (action?.name === 'port') {
-      const px = this.targetCell() % WIDTH, py = Math.floor(this.targetCell() / WIDTH);
+      const px = this.scene.targetCell % WIDTH, py = Math.floor(this.scene.targetCell / WIDTH);
       const thing = scene.thingAt(px, py);
       if (thing) this.drawStill(thing, px, py);
     }
@@ -335,45 +322,6 @@ export class ModernView implements View {
     g.addColorStop(1, '#00000080');
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
-  }
-
-  private drawHud(info: PanelInfo, top: number): void {
-    const { ctx, ratio } = this;
-    const width = this.canvas.width / ratio, middle = HUD_HEIGHT / 2;
-    ctx.save();
-    ctx.translate(0, top);
-    ctx.scale(ratio, ratio);
-    ctx.fillStyle = '#11161e';
-    ctx.fillRect(0, 0, width, HUD_HEIGHT);
-    ctx.fillStyle = '#2b3644';
-    ctx.fillRect(0, 0, width, 1);
-    ctx.textBaseline = 'middle';
-    const text = (s: string, x: number, color: string, align: CanvasTextAlign, font = '600 18px system-ui, sans-serif') => {
-      ctx.font = font;
-      ctx.textAlign = align;
-      ctx.fillStyle = color;
-      ctx.fillText(s, x, middle + 1);
-      return ctx.measureText(s).width;
-    };
-    const number = text(String(info.levelNumber).padStart(3, '0'), 20, '#7f8fa3', 'left');
-    text([info.title.replace(/^[-\s]+|[-\s]+$/g, ''), info.player && `(${info.player})`].filter(Boolean).join(' '), 32 + number, '#eef3f8', 'left');
-    const seconds = Math.floor(info.frame / FRAMES_PER_SECOND);
-    text(`${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`, width / 2, '#eef3f8', 'center', '600 20px ui-monospace, monospace');
-    const icon = (paint: art.Paint, x: number) => {
-      ctx.save();
-      ctx.translate(x, middle);
-      ctx.scale(0.3, 0.3);
-      paint(ctx);
-      ctx.restore();
-    };
-    const left = info.infotronsLeft;
-    const used = text(left ? String(left) : msg.exitOpen, width - 20, left ? '#8fd4ff' : '#3dff9a', 'right');
-    icon(art.infotron(0), width - 42 - used);
-    if (info.redDisks) {
-      const x = width - 90 - used;
-      icon(art.redDisk, x - 22 - text(String(info.redDisks), x, '#ff8a7a', 'right'));
-    }
-    ctx.restore();
   }
 }
 

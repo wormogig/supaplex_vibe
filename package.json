@@ -9,11 +9,16 @@
     "typecheck": "tsc --noEmit",
     "oracle": "tsx tools/oracle.ts",
     "oracle:music": "tsx tools/oracle-music.ts",
-    "docs:data": "tsx tools/export-docs.ts"  },
+    "docs:data": "tsx tools/export-docs.ts"
+  },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
     "esbuild": "^0.28.2",
     "tsx": "^4.23.16",
     "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "three": "^0.188.0"
   }
 }

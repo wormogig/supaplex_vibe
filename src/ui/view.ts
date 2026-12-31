@@ -4,7 +4,8 @@ import type { PanelInfo } from '../render/screen.ts';
 
 /** A way to show the game. Every view receives every frame, so views can be switched in the middle of a level. */
 export interface View {
-  readonly canvas: HTMLCanvasElement;
+  /** Shown and hidden when the view is switched. */
+  readonly element: HTMLElement;
   /** Whether to redraw between game frames. */
   readonly smooth: boolean;
   start(engine: Engine, level: Level): void;

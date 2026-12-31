@@ -5,6 +5,7 @@ import type { Sample } from '../formats/assets.ts';
 import type { Level } from '../formats/level.ts';
 import type { Sound } from '../engine/events.ts';
 import { msg } from '../i18n/index.ts';
+import { View3d } from '../3d/view-3d.ts';
 import { ModernView } from '../modern/modern-view.ts';
 import { FRAMES_PER_SECOND } from '../render/screen.ts';
 import { AudioPlayer } from './audio.ts';
@@ -17,7 +18,7 @@ const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 /** After the tab has been idle, the missed time is not caught up. */
 const MAX_DEBT_MS = 200;
 
-export type Style = 'classic' | 'modern';
+export type Style = 'classic' | 'modern' | '3d';
 export type Outcome = 'won' | 'lost' | 'left' | 'demoEnded';
 
 export interface Play {
@@ -58,6 +59,7 @@ export class Game {
     this.views = {
       classic: new ClassicView(root.querySelector('#screen')!, resources),
       modern: new ModernView(root.querySelector('#modern')!),
+      '3d': new View3d(root.querySelector('#view3d')!),
     };
     this.view = this.views.classic;
     this.statusLine = root.querySelector('#state')!;
@@ -75,8 +77,8 @@ export class Game {
   /** Can be called in the middle of a level. */
   setStyle(style: Style): void {
     this.view = this.views[style];
-    this.audio.setStyle(style);
-    for (const v of Object.values(this.views)) v.canvas.hidden = v !== this.view;
+    this.audio.setStyle(style === 'classic' ? 'classic' : 'modern');
+    for (const v of Object.values(this.views)) v.element.hidden = v !== this.view;
     this.fit();
   }
 

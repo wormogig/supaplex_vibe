@@ -23,7 +23,8 @@
   #demos span { margin-right: 8px; }
   #game { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; }
   canvas { image-rendering: pixelated; display: block; }
-  #modern { image-rendering: auto; }
+  #modern, #view3d canvas { image-rendering: auto; }
+  #view3d canvas:first-child { cursor: grab; touch-action: none; }
   #game p { margin: 0; height: 40px; display: flex; align-items: center; gap: 20px; font-size: min(13px, .95vw); color: #8b938b; white-space: nowrap; }
   h2 { font-size: 16px; margin: 0 0 8px; }
   button:disabled { opacity: .4; cursor: default; }
@@ -66,6 +67,7 @@
 <section id="game" hidden>
   <canvas id="screen" width="320" height="200"></canvas>
   <canvas id="modern" hidden></canvas>
+  <div id="view3d" hidden><canvas></canvas><canvas></canvas></div>
   <p><span data-text="keys"></span><span id="state"></span><span class="music"></span></p>
 </section>
 <section id="editor" hidden>

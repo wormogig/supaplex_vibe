@@ -10,6 +10,7 @@ export interface ClassicResources { graphics: GameGraphics; panel: PanelGraphics
 
 export class ClassicView implements View {
   readonly canvas: HTMLCanvasElement;
+  get element(): HTMLElement { return this.canvas; }
   readonly smooth = false;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly image: ImageData;
