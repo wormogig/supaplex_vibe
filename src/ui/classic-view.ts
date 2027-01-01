@@ -2,7 +2,7 @@
 import type { Engine } from '../engine/engine.ts';
 import type { Level } from '../formats/level.ts';
 import { FieldRenderer } from '../render/field-renderer.ts';
-import { type PanelGraphics, type PanelInfo, renderScreen, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/screen.ts';
+import { cameraOf, type PanelGraphics, type PanelInfo, renderScreen, SCREEN_HEIGHT, SCREEN_WIDTH } from '../render/screen.ts';
 import type { GameGraphics } from '../render/video.ts';
 import type { View } from './view.ts';
 
@@ -10,6 +10,7 @@ export interface ClassicResources { graphics: GameGraphics; panel: PanelGraphics
 
 export class ClassicView implements View {
   readonly canvas: HTMLCanvasElement;
+  get element(): HTMLElement { return this.canvas.parentElement!; }
   readonly smooth = false;
   private readonly ctx: CanvasRenderingContext2D;
   private readonly image: ImageData;
@@ -33,6 +34,11 @@ export class ClassicView implements View {
     renderScreen(this.indexed, this.field, this.resources.panel, info);
     this.indexed.forEach((c, i) => { this.pixels[i] = this.resources.palette[c]!; });
     this.ctx.putImageData(this.image, 0, 0);
+  }
+
+  get murphyAt(): { x: number; y: number } {
+    const { canvas, field } = this, corner = cameraOf(field), scale = canvas.clientWidth / SCREEN_WIDTH;
+    return { x: canvas.offsetLeft + (field.murphyX + 8 - corner.x) * scale, y: canvas.offsetTop + (field.murphyY + 8 - corner.y) * scale };
   }
 
   fit(): void {

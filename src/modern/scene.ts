@@ -8,6 +8,8 @@ import { HEIGHT, WIDTH } from '../formats/level.ts';
 
 /** Positions are in eighths of a cell: objects move exactly one eighth per frame. */
 export const UNITS = 8;
+/** Steps by direction. */
+export const LOOK = [[0, -1], [-1, 0], [0, 1], [1, 0]] as const;
 const DX = [0, -1, 0, 1] as const;
 const DY = [-1, 0, 1, 0] as const;
 const ENEMY_MOVING = 0x10;
@@ -57,6 +59,18 @@ export class Scene {
       this.read(v);
       if (v.kind === 'redDisk') this.redDisk = { cell: v.cell, frames: burning?.cell === v.cell ? burning.frames + 1 : 0 };
     }
+  }
+
+  /** How much of Murphy's action is done; alpha is the part of the current frame that has passed. */
+  progress(alpha: number): number {
+    const a = this.murphy.action;
+    return a ? a.from + (a.to - a.from) * alpha : 0;
+  }
+
+  /** The cell Murphy acts on without moving. */
+  get targetCell(): number {
+    const a = this.murphy.action;
+    return a ? a.cell + LOOK[a.dir][0] + LOOK[a.dir][1] * WIDTH : -1;
   }
 
   /** undefined if there is nothing to draw. */

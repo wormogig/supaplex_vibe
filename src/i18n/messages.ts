@@ -7,7 +7,7 @@ export interface Messages {
   demos: string; ownLevels: string; gameLevels: string;
   newLevel: string; create: string; openFile: string;
   keyG: string; keyN: string; keys: string;
-  style: Record<'classic' | 'modern', string>;
+  style: Record<'classic' | 'modern' | '3d', string>;
   music: Record<'on' | 'off', string>;
   completed(done: number, all: number): string;
   level(n: number): string;

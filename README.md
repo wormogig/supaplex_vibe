@@ -16,7 +16,8 @@ into a folder named `supaplex` next to this one. The files are only read, never 
 Arrows or WASD: move. Space with an arrow: eat the neighbouring cell without moving. Hold space: plant a red disk.
 R: restart, K: blow up, P: pause, M: effects, N: music, G: graphics and effects, −/+: speed, Esc: menu.
 As in the original, Murphy blows up before the level is left or restarted; a second press skips the wait.
-Graphics and sound effects can be classic or modern. They switch together, with a button in the menu or the G key, even in the middle of a level.
+Graphics can be classic, modern or 3D, sound effects classic or modern. They switch together, with a button in the menu or the G key, even in the middle of a level.
+In 3D, drag with the mouse to turn the camera, use the wheel to zoom, double-click to reset.
 Music (the original AdLib melody) is switched on and off with a button in the menu or the N key.
 The interface is in English (default), Russian or Greek; the language is chosen in the menu. Level titles stay as in the original.
 The address can be extended with `#level=12` or `#demo=3`.

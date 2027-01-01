@@ -5,19 +5,21 @@ import type { Sample } from '../formats/assets.ts';
 import type { Level } from '../formats/level.ts';
 import type { Sound } from '../engine/events.ts';
 import { msg } from '../i18n/index.ts';
+import { View3d } from '../3d/view-3d.ts';
 import { ModernView } from '../modern/modern-view.ts';
 import { FRAMES_PER_SECOND } from '../render/screen.ts';
 import { AudioPlayer } from './audio.ts';
 import { type ClassicResources, ClassicView } from './classic-view.ts';
 import { Input } from './input.ts';
 import type { MusicPlayer } from './music.ts';
+import { Transition } from './transition.ts';
 import type { View } from './view.ts';
 
 const SPEEDS = [0.5, 0.75, 1, 1.25, 1.5, 2];
 /** After the tab has been idle, the missed time is not caught up. */
 const MAX_DEBT_MS = 200;
 
-export type Style = 'classic' | 'modern';
+export type Style = 'classic' | 'modern' | '3d';
 export type Outcome = 'won' | 'lost' | 'left' | 'demoEnded';
 
 export interface Play {
@@ -42,6 +44,8 @@ export class Game {
   private readonly root: HTMLElement;
   private readonly views: Record<Style, View>;
   private view: View;
+  private transition: Transition | undefined;
+  private readonly ring: HTMLElement;
   private readonly statusLine: HTMLElement;
   private readonly audio: AudioPlayer;
   private readonly music: MusicPlayer;
@@ -58,8 +62,10 @@ export class Game {
     this.views = {
       classic: new ClassicView(root.querySelector('#screen')!, resources),
       modern: new ModernView(root.querySelector('#modern')!),
+      '3d': new View3d(root.querySelector('#view3d')!),
     };
     this.view = this.views.classic;
+    this.ring = root.querySelector('#ring')!;
     this.statusLine = root.querySelector('#state')!;
     this.audio = new AudioPlayer(resources.samples);
 
@@ -74,10 +80,24 @@ export class Game {
 
   /** Can be called in the middle of a level. */
   setStyle(style: Style): void {
-    this.view = this.views[style];
-    this.audio.setStyle(style);
-    for (const v of Object.values(this.views)) v.canvas.hidden = v !== this.view;
+    const from = this.view, to = this.views[style];
+    this.audio.setStyle(style === 'classic' ? 'classic' : 'modern');
+    if (from === to) return;
+    this.endTransition();
+    this.view = to;
+    if (this.session && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      this.transition = new Transition(from, to, this.ring);
+    } else {
+      from.element.hidden = true;
+      to.element.hidden = false;
+    }
     this.fit();
+    this.transition?.show();
+  }
+
+  private endTransition(): void {
+    this.transition?.finish();
+    this.transition = undefined;
   }
 
   start(play: Play): void {
@@ -97,6 +117,7 @@ export class Game {
     const session = this.session;
     if (!session) return;
     this.session = undefined;
+    this.endTransition();
     this.audio.reset();
     this.music.release();
     this.root.hidden = true;
@@ -133,7 +154,8 @@ export class Game {
   }
 
   private loop(now: number): void {
-    this.debt = Math.min(this.debt + (now - this.last) * SPEEDS[this.speed]!, MAX_DEBT_MS);
+    const passed = now - this.last;
+    this.debt = Math.min(this.debt + passed * SPEEDS[this.speed]!, MAX_DEBT_MS);
     this.last = now;
     const step = 1000 / FRAMES_PER_SECOND;
     let changed = false;
@@ -141,9 +163,17 @@ export class Game {
       this.debt -= step;
       if (this.session && !this.paused) { this.tick(this.session); changed = true; }
     }
-    // While paused, the picture stays on the last frame.
-    if (this.view.smooth && !this.paused) this.draw(this.debt / step);
-    else if (changed) this.draw();
+    if (this.transition) {
+      this.transition.advance(passed);
+      this.draw(this.paused ? 1 : this.debt / step);
+      this.transition.show();
+      if (this.transition.isOver) this.endTransition();
+    } else if (this.view.smooth && !this.paused) {
+      this.draw(this.debt / step);
+    } else if (changed) {
+      // While paused, the picture stays on the last frame.
+      this.draw();
+    }
     requestAnimationFrame(t => this.loop(t));
   }
 
@@ -151,10 +181,11 @@ export class Game {
   private draw(alpha = 1): void {
     if (!this.session) return;
     const { play, engine, demo } = this.session;
-    this.view.draw({
+    const info = {
       player: demo ? 'DEMO' : '', levelNumber: play.levelNumber, title: play.level.title,
       frame: engine.frame, infotronsLeft: engine.infotronsLeft, redDisks: engine.redDisks,
-    }, alpha);
+    };
+    this.shown.forEach(v => v.draw(info, alpha));
   }
 
   private onKey(e: KeyboardEvent): void {
@@ -185,8 +216,11 @@ export class Game {
     ].filter(Boolean).join(' · ');
   }
 
+  /** During a transition both views are on the screen. */
+  private get shown(): View[] { return this.transition ? [this.transition.from, this.view] : [this.view]; }
+
   private fit(): void {
-    this.view.fit();
+    this.shown.forEach(v => v.fit());
     this.draw();
   }
 }

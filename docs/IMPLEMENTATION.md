@@ -26,13 +26,14 @@ All except `typecheck` need the game files in `../supaplex/`; `oracle` and `orac
 
     ui ──► render ──► engine ──► formats/level.ts
      ├───► modern ──► engine
+     ├───► 3d ──► modern, three.js
      ├───► audio
      ├───► editor ──► engine/tiles.ts, formats
      ├───► storage ──► formats/level.ts
      └───► i18n
 
 - `engine` knows nothing about sprites, sound files or the browser. A test enforces this: importing from `render` or `ui` breaks it.
-- `render` and `modern` are two independent views of the same game. `modern` takes only the frame rate and the panel description from `render`, the `View` interface from `ui`, and text from `i18n`.
+- `render`, `modern` and `3d` are three views of the same game. `3d` takes the motion (`scene.ts`), the drawings for its textures (`art.ts`) and the bar (`hud.ts`) from `modern`. `modern` takes only the frame rate and the panel description from `render`, the `View` interface from `ui`, and text from `i18n`.
 - `formats` reads files. `level.ts` depends on nothing; `level-check.ts` takes cell codes from the engine, `assets.ts` takes sound names.
 - `audio` is the melody, the chip and the modern effects, also without the browser.
 
@@ -68,13 +69,28 @@ Video memory is modelled for the sake of a byte-for-byte comparison with the EXE
 |---|---|
 | `scene.ts` | where each item is and how far it moved during the last frame; no drawing |
 | `art.ts` | vector drawings of all cells, Murphy and explosions |
-| `modern-view.ts` | camera, drawing order, the bar with title, time and infotrons |
+| `modern-view.ts` | camera and drawing order |
+| `hud.ts` | the bar with title, time and infotrons |
 
 The whole screen is redrawn at the monitor's refresh rate, and positions between game frames are interpolated. Motion is therefore smooth, but the picture lags behind the rules by less than one game frame.
 Drawings are prepared once for the current cell size and only copied after that. Murphy is the exception: he is drawn afresh every time. The test `test/modern.test.ts` checks that no item jumps.
 
-Both views implement `View` from `ui/view.ts` and receive every frame, even while hidden, so they can be switched in the middle of a level.
-A third view is added the same way: a class with `View` and a line in `Game.views`.
+All views implement `View` from `ui/view.ts` and receive every frame, even while hidden, so they can be switched in the middle of a level.
+Another view is added the same way: a class with `View` and a line in `Game.views`.
+
+While the graphics are switched, `ui/transition.ts` shows two views at once: the new one opens in a circle around Murphy, whose place comes from `View.murphyAt`. A view with `setDepth` also rises from a flat picture. The game goes on meanwhile. If the system asks for reduced motion, the views change at once.
+
+### 3d: 3D view
+
+| File | Contents |
+|---|---|
+| `view-3d.ts` | what stands where in the current picture, camera, lights |
+| `models.ts` | models of all cells; a cell is a cube with side 1 |
+| `murphy.ts` | Murphy: a head that turns, with eyes and a mouth |
+| `stage.ts` | draws all copies of a model in one call to the graphics card |
+
+It uses three.js (WebGL 2), which adds about 600 KB to the built file. The renderer is created when the view is first shown. Without WebGL 2 the view is not offered.
+The field is a relief on a wall, so the rules and the controls look the same as in the flat views. Dragging with the mouse turns the camera, the wheel zooms, a double click resets it.
 
 ### audio: melody and modern effects
 
@@ -114,7 +130,7 @@ Settings (music, graphics, language) are not part of this: they belong to the de
 `editor-screen.ts` the editor, `own-levels.ts` the "My levels" section, `level-files.ts` reading and downloading .SP files,
 `resources.ts` the data embedded at build time.
 
-The browser stores `supaplex.completed` (completed levels), `supaplex.music` (`on` or `off`), `supaplex.graphics` (`classic` or `modern`, for both graphics and effects), `supaplex.language` (`en`, `ru` or `el`) and `supaplex.levels` (the user's own levels, 1536 bytes each in base64).
+The browser stores `supaplex.completed` (completed levels), `supaplex.music` (`on` or `off`), `supaplex.graphics` (`classic`, `modern` or `3d`; the last one has the modern effects), `supaplex.language` (`en`, `ru` or `el`) and `supaplex.levels` (the user's own levels, 1536 bytes each in base64).
 
 ## What happens in a frame
 
@@ -172,7 +188,7 @@ There are no automated tests for the menu, the editor screen, the keyboard or so
 
 ## How to extend
 
-**A new kind of cell.** The code goes in `tiles.ts`, the name in every language in `i18n`, the rule in the `RULES` table in `engine.ts`, the event in `events.ts`, and drawing in both views: `field-renderer.ts` and `modern/`. The original will not understand levels with such a cell, and they cannot be compared with the EXE.
+**A new kind of cell.** The code goes in `tiles.ts`, the name in every language in `i18n`, the rule in the `RULES` table in `engine.ts`, the event in `events.ts`, and drawing in all views: `field-renderer.ts`, `modern/` and `3d/models.ts`. The original will not understand levels with such a cell, and they cannot be compared with the EXE.
 
 **A new language.** A file with `Messages` in `src/i18n/` and a line in `LANGUAGES` in `index.ts`; it appears in the menu by itself.
 

@@ -1,3 +1,4 @@
+import { is3dAvailable } from '../3d/view-3d.ts';
 import type { Level } from '../formats/level.ts';
 import { type Language, language, LANGUAGES, msg, onLanguage, setLanguage } from '../i18n/index.ts';
 import { BrowserLevelStorage, BrowserProgressStorage } from '../storage/browser-storage.ts';
@@ -72,10 +73,12 @@ function playDemo(index: number): void {
 /** Graphics and sound effects are switched together. */
 const STYLE_KEY = 'supaplex.graphics';
 let style: Style = 'classic';
-try { if (localStorage.getItem(STYLE_KEY) === 'modern') style = 'modern'; } catch { /* storage unavailable */ }
+/** In the order of switching. */
+const STYLES: Style[] = is3dAvailable() ? ['classic', 'modern', '3d'] : ['classic', 'modern'];
+try { style = STYLES.find(s => s === localStorage.getItem(STYLE_KEY)) ?? style; } catch { /* storage unavailable */ }
 
 function toggleStyle(): void {
-  style = style === 'classic' ? 'modern' : 'classic';
+  style = STYLES[(STYLES.indexOf(style) + 1) % STYLES.length]!;
   try { localStorage.setItem(STYLE_KEY, style); } catch { /* not saved */ }
   showStyle();
 }
